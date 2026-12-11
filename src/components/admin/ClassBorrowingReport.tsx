@@ -3,6 +3,7 @@ import { Loader2, Printer, Download, X, Users, BookOpen } from 'lucide-react';
 import { UserProfile, Loan } from '@/src/types';
 import { cn } from '@/src/lib/utils';
 import { useClassGroups, ClassGroupPicker, groupLabel } from './classGroups';
+import { fmtDate as fmt, escHtml as esc, fileSlug, downloadFile } from '@/src/lib/reportFormat';
 
 /**
  * "Who in this class has borrowed what" — the register a librarian needs when
@@ -15,18 +16,6 @@ interface Row {
   student: UserProfile;
   loans: Loan[];
 }
-
-const fmt = (v: unknown): string => {
-  if (!v) return '';
-  const d = typeof v === 'string' || typeof v === 'number'
-    ? new Date(v)
-    : (v as { toDate?: () => Date; seconds?: number })?.toDate?.()
-      ?? (typeof (v as { seconds?: number })?.seconds === 'number' ? new Date((v as { seconds: number }).seconds * 1000) : null);
-  return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-};
-
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 export const ClassBorrowingReport: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { loans, loading, groupBy, setGroupBy, selected, setSelected, groups, classList } =
@@ -92,14 +81,7 @@ ${r.loans.map(l => `<tr><td>${esc(l.bookTitle)}</td><td>${esc(fmt(l.checkoutDate
         q(l.status === 'returned' ? 'Returned' : 'Out'),
       ].join(',')));
     });
-    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${selected.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-')}-borrowing.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadFile(lines.join('\n'), `${fileSlug(selected)}-borrowing.csv`, 'text/csv');
   };
 
   return (

@@ -13,7 +13,8 @@ import {
   Edit,
   User as UserIcon,
   Search,
-  RefreshCcw
+  RefreshCcw,
+  GraduationCap
 } from 'lucide-react';
 import { cn, clean } from '@/src/lib/utils';
 import { db } from '@/src/lib/firebase';
@@ -30,6 +31,7 @@ import {
 } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
 import { ClassBorrowingReport } from './ClassBorrowingReport';
+import { TeacherBorrowingReport } from './TeacherBorrowingReport';
 
 // Returns a book's Lexile: the measured value if present, otherwise an ESTIMATED
 // range inferred from grade-band signals in the title/category/series, so no book
@@ -322,6 +324,7 @@ export const Reports: React.FC = () => {
 
   const [confirmDeleteStats, setConfirmDeleteStats] = useState(false);
   const [showClassReport, setShowClassReport] = useState(false);
+  const [showTeacherReport, setShowTeacherReport] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -435,6 +438,13 @@ export const Reports: React.FC = () => {
   };
 
   const reportTypes = [
+    {
+      title: 'Teacher Borrowing',
+      icon: GraduationCap,
+      desc: "Each teacher's borrowed books, ready to send: download as PDF or HTML, or email the list to them.",
+      color: 'yellow',
+      action: () => setShowTeacherReport(true),
+    },
     { 
       title: 'Students List', 
       icon: Users, 
@@ -591,7 +601,8 @@ export const Reports: React.FC = () => {
               report.color === 'blue' ? 'bg-blue-50 text-blue-600' :
               report.color === 'orange' ? 'bg-amber-50 text-amber-600' :
               report.color === 'purple' ? 'bg-purple-50 text-purple-600' :
-              report.color === 'red' ? 'bg-red-50 text-red-600' : 'bg-indigo-50 text-indigo-600'
+              report.color === 'red' ? 'bg-red-50 text-red-600' :
+              report.color === 'yellow' ? 'bg-zera-yellow/20 text-zera-emerald-dark' : 'bg-indigo-50 text-indigo-600'
             )}>
               <report.icon className="w-6 h-6" />
             </div>
@@ -684,6 +695,7 @@ export const Reports: React.FC = () => {
       </div>
 
       {showClassReport && <ClassBorrowingReport onClose={() => setShowClassReport(false)} />}
+      {showTeacherReport && <TeacherBorrowingReport onClose={() => setShowTeacherReport(false)} />}
 
       {preview && (
         <PreviewModal 
