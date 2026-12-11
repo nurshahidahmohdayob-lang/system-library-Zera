@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  BookOpen, 
-  Users, 
-  Clock, 
-  AlertCircle, 
-  Plus, 
-  UserPlus, 
-  ArrowUpRight, 
+import {
+  BookOpen,
+  Users,
+  Clock,
+  AlertCircle,
+  Plus,
+  UserPlus,
+  ArrowUpRight,
   ArrowDownLeft,
   Activity,
   ChevronRight,
@@ -14,15 +14,13 @@ import {
   FileText,
   Trash2,
   X,
-  Loader2,
   RefreshCcw,
-  Eraser,
-  Edit
+  Eraser
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { db } from '@/src/lib/firebase';
-import { handleFirestoreError, OperationType } from '@/src/hooks/useAuth';
-import { collection, query, where, onSnapshot, getDocs, writeBatch, orderBy, limit, deleteDoc, doc } from 'firebase/firestore';
+import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
+import { collection, query, where, onSnapshot, getDocs, writeBatch, orderBy } from 'firebase/firestore';
 import { Loan } from '@/src/types';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -39,7 +37,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   });
   const [loading, setLoading] = useState(true);
   const [isPurging, setIsPurging] = useState<string | null>(null);
-  const [confirmDeleteActivityId, setConfirmDeleteActivityId] = useState<string | null>(null);
   // Rows the librarian has tidied out of the Recent Activity feed. This is a
   // view filter only — see handleClearLog for why these no longer delete.
   const [dismissedActivityIds, setDismissedActivityIds] = useState<Set<string>>(new Set());
@@ -161,7 +158,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
    * which destroyed that member's record of the borrow and return.
    */
   const handleDeleteActivity = (id: string) => {
-    setConfirmDeleteActivityId(null);
     setDismissedActivityIds(prev => new Set(prev).add(id));
   };
 
@@ -228,13 +224,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     { label: 'Return Book', icon: ArrowDownLeft, action: () => onNavigate('circulation'), color: 'bg-zera-emerald' },
     { label: 'Add Book', icon: Plus, action: () => onNavigate('catalog'), color: 'bg-zera-emerald' },
     { label: 'Add Student', icon: UserPlus, action: () => onNavigate('students'), color: 'bg-blue-600' },
-  ];
-
-  const recentActivity = [
-    { id: 1, user: 'Ahmad Daniel', book: 'The Great Gatsby', type: 'Borrowed', time: '10 mins ago', status: 'success' },
-    { id: 2, user: 'Sarah Jane', book: 'Advanced Physics', type: 'Returned', time: '25 mins ago', status: 'info' },
-    { id: 3, user: 'Kevin Lee', book: 'Moby Dick', type: 'Overdue', time: '1 hour ago', status: 'error' },
-    { id: 4, user: 'Mira Bella', book: 'Biology Vol. 2', type: 'Borrowed', time: '2 hours ago', status: 'success' },
   ];
 
   return (

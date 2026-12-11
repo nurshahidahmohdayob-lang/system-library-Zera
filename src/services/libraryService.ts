@@ -1,20 +1,19 @@
-import { 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  addDoc, 
-  updateDoc, 
-  doc, 
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  addDoc,
+  updateDoc,
+  doc,
   serverTimestamp,
   orderBy,
-  limit,
   increment,
   runTransaction
 } from 'firebase/firestore';
-import { db, auth } from '@/src/lib/firebase';
+import { db } from '@/src/lib/firebase';
 import { Book, BookCopy, Hold, Loan, UserProfile } from '@/src/types';
-import { OperationType, handleFirestoreError } from '@/src/hooks/useAuth';
+import { OperationType, handleFirestoreError } from '@/src/lib/firestoreErrors';
 
 export const CatalogService = {
   async getBooks(searchTerm?: string) {

@@ -1,41 +1,34 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  FileText, 
-  Download, 
-  Calendar, 
-  BarChart2, 
-  PieChart, 
-  Users, 
-  BookOpen, 
-  Clock, 
+import {
+  Download,
+  BarChart2,
+  Users,
+  BookOpen,
+  Clock,
   CheckCircle,
   TrendingUp,
-  Printer,
   Loader2,
   Trash2,
   X,
   Edit,
   User as UserIcon,
   Search,
-  RefreshCcw,
-  AlertTriangle
+  RefreshCcw
 } from 'lucide-react';
 import { cn, clean } from '@/src/lib/utils';
 import { db } from '@/src/lib/firebase';
-import { 
-  collection, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
-  limit, 
-  writeBatch, 
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  writeBatch,
   doc,
   deleteDoc,
   updateDoc
 } from 'firebase/firestore';
-import { Book, UserProfile, Loan } from '@/src/types';
-import { handleFirestoreError, OperationType } from '@/src/hooks/useAuth';
+import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
 import { ClassBorrowingReport } from './ClassBorrowingReport';
 
 // Returns a book's Lexile: the measured value if present, otherwise an ESTIMATED

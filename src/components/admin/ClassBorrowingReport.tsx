@@ -1,58 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Loader2, Printer, Download, X, Users, BookOpen } from 'lucide-react';
-import { db } from '@/src/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
 import { UserProfile, Loan } from '@/src/types';
 import { cn } from '@/src/lib/utils';
+import { useClassGroups, ClassGroupPicker, groupLabel } from './classGroups';
 
 /**
  * "Who in this class has borrowed what" — the register a librarian needs when
  * chasing a year group before the holidays, or handing a class list to a form
  * teacher.
- *
- * Students are grouped by whichever field the school actually fills in, because
- * the two are used inconsistently: `cohort` carries the year group on nearly
- * every record, while `grade` holds the class name on about half. Neither alone
- * covers the school, so the grouping field is the librarian's choice rather than
- * something hardcoded here.
+ * Grouping rules live in ./classGroups.
  */
-
-type GroupField = 'cohort' | 'grade';
 
 interface Row {
   student: UserProfile;
   loans: Loan[];
 }
-
-/**
- * Group names are used exactly as recorded.
- *
- * "Year 1" and "Year 1 2026" look like one group spelled two ways, and folding
- * them together seemed obviously right — but they are different children. The
- * two sets share no name and no student id, and their id ranges barely overlap
- * (3719-6120 against 6095-6488): the bare form is an earlier intake, the
- * suffixed one is the current year. Merging them put 33 students in a Year 1
- * report that has 13, silently mixing a cohort that has since moved up.
- *
- * So the suffix is meaningful and stays. Only the sort is adjusted, to keep
- * the two forms of a year adjacent and put Year 2 before Year 10.
- */
-/** Shown for students whose grouping field is empty, so they stay reachable. */
-const UNSET = '(No class recorded)';
-
-const val = (u: UserProfile, f: GroupField) =>
-  String((u as unknown as Record<string, unknown>)[f] ?? '').trim();
-
-/**
- * Grouping key, with blanks folded into one visible bucket.
- *
- * 136 of 276 students have no class recorded — every student in Years 8, 9, 10
- * and 11, and all but three of Year 7. Dropping blanks would make those
- * children unreachable from this report entirely, and silently: the year simply
- * would not appear in the list, which reads as "no such class" rather than "no
- * class recorded".
- */
-const groupKey = (u: UserProfile, f: GroupField) => val(u, f) || UNSET;
 
 const fmt = (v: unknown): string => {
   if (!v) return '';
@@ -67,69 +29,24 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
 export const ClassBorrowingReport: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const [members, setMembers] = useState<UserProfile[]>([]);
-  const [loans, setLoans] = useState<Loan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [groupBy, setGroupBy] = useState<GroupField>('cohort');
-  const [selected, setSelected] = useState<string>('');
+  const { loans, loading, groupBy, setGroupBy, selected, setSelected, groups, classList } =
+    useClassGroups('Report');
   const [onlyBorrowers, setOnlyBorrowers] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [u, l] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'loans'))]);
-        setMembers(u.docs.map(d => ({ ...d.data(), uid: d.id } as UserProfile)).filter(m => m.role === 'student'));
-        setLoans(l.docs.map(d => ({ ...d.data(), id: d.id } as Loan)));
-      } catch (err) {
-        console.error('Report load failed:', err);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  /** Every group value that has at least one student, with its size. */
-  const groups = useMemo(() => {
-    const counts = new Map<string, number>();
-    members.forEach(m => {
-      const v = groupKey(m, groupBy);
-      counts.set(v, (counts.get(v) || 0) + 1);
-    });
-    // Year 2 before Year 10, and the two spellings of a year side by side;
-    // anything without a year number sorts after them.
-    const yearNum = (g: string) => {
-      const m = g.match(/^year\s*(\d+)\b/i);
-      return m ? parseInt(m[1], 10) : Number.POSITIVE_INFINITY;
-    };
-    return [...counts.entries()].sort((a, b) =>
-      // The unset bucket sits last — it is a gap to fix, not a class.
-      Number(a[0] === UNSET) - Number(b[0] === UNSET) ||
-      yearNum(a[0]) - yearNum(b[0]) ||
-      a[0].localeCompare(b[0], undefined, { numeric: true })
-    );
-  }, [members, groupBy]);
-
-  // Reset the selection when the grouping changes — a class name is not a valid
-  // year group, so carrying it across would silently produce an empty report.
-  useEffect(() => { setSelected(''); }, [groupBy]);
-
-  const rows: Row[] = useMemo(() => {
-    if (!selected) return [];
-    return members
-      .filter(m => groupKey(m, groupBy) === selected)
+  const rows: Row[] = useMemo(() =>
+    classList
       .map(student => ({
         student,
         loans: loans
           .filter(l => l.userId === student.uid)
           .sort((a, b) => String(b.checkoutDate || '').localeCompare(String(a.checkoutDate || ''))),
       }))
-      .filter(r => (onlyBorrowers ? r.loans.length > 0 : true))
-      .sort((a, b) => String(a.student.name || '').localeCompare(String(b.student.name || '')));
-  }, [members, loans, groupBy, selected, onlyBorrowers]);
+      .filter(r => (onlyBorrowers ? r.loans.length > 0 : true)),
+    [classList, loans, onlyBorrowers]);
 
   const totalLoans = rows.reduce((n, r) => n + r.loans.length, 0);
   const totalOut = rows.reduce((n, r) => n + r.loans.filter(l => l.status === 'active').length, 0);
-  const label = groupBy === 'cohort' ? 'Year group' : 'Class';
+  const label = groupLabel(groupBy);
 
   const buildHtml = () => `<!doctype html><html><head><meta charset="utf-8">
 <title>${esc(selected)} — Borrowing Report</title><style>
@@ -204,24 +121,7 @@ ${r.loans.map(l => `<tr><td>${esc(l.bookTitle)}</td><td>${esc(fmt(l.checkoutDate
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-full border border-natural-border overflow-hidden">
-              {(['cohort', 'grade'] as GroupField[]).map(f => (
-                <button key={f} type="button" onClick={() => setGroupBy(f)}
-                  className={cn('px-4 py-2 text-[10px] font-black uppercase tracking-widest transition-colors',
-                    groupBy === f ? 'bg-zera-emerald text-white' : 'bg-white text-natural-muted hover:bg-natural-bg')}>
-                  {f === 'cohort' ? 'Year group' : 'Class'}
-                </button>
-              ))}
-            </div>
-
-            <select
-              value={selected}
-              onChange={e => setSelected(e.target.value)}
-              className="px-4 py-2 bg-natural-bg border border-natural-border rounded-full text-xs font-bold text-natural-text focus:outline-none focus:ring-2 focus:ring-zera-emerald"
-            >
-              <option value="">Choose a {label.toLowerCase()}…</option>
-              {groups.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
-            </select>
+            <ClassGroupPicker groupBy={groupBy} setGroupBy={setGroupBy} selected={selected} setSelected={setSelected} groups={groups} />
 
             <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-natural-muted cursor-pointer">
               <input type="checkbox" checked={onlyBorrowers} onChange={e => setOnlyBorrowers(e.target.checked)}

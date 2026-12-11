@@ -38,7 +38,7 @@ Firebase client config is **committed** in `firebase-applet-config.json` (this i
 ### Server (`server.ts`)
 One large file. In dev it mounts Vite as middleware (`middlewareMode`, SPA); in prod it serves `dist/` static + SPA fallback. CORS is wide open (`*`). API routes under `/api/v1`:
 - `POST /api/v1/enrich-book-ai` — multi-source bibliographic enrichment (Google Books, Open Library, LOC Z39.50/SRU) with a Gemini fallback (`@google/genai`, lazily imported) to synthesize a synopsis. Uses `fetchWithTimeout` (AbortController) so a slow source can't hang the request.
-- `GET /api/v1/students`, `/api/v1/students/:student`, `/api/v1/staff`, `/api/v1/staff/:staff` — proxy to an external school registry to bypass browser CORS, forwarding `Authorization: Bearer <key>`. When no `api_url` is supplied they return built-in mock data (see the large hardcoded `AP_STUDENTS` array and the deterministic generator that fabricates ~200 student profiles at the top of the file).
+- `GET /api/v1/students`, `/api/v1/students/:student`, `/api/v1/staff`, `/api/v1/staff/:staff` — proxy to an external school registry to bypass browser CORS, forwarding `Authorization: Bearer <key>`. When no `api_url` is supplied they return built-in mock data from `src/lib/mockRegistry.ts` (`MOCK_STUDENTS` ~200, `MOCK_STAFF` ~53, generated deterministically) — the same data the Student/Staff Sync "Sandbox Emulator" mode uses.
 
 ### Client data layer (`src/`)
 - `src/lib/firebase.ts` — initializes Firebase app, Firestore with **persistent multi-tab local cache** (offline-first), and Auth. Reads the named Firestore database id from `firestoreDatabaseId` in the config.
@@ -53,7 +53,7 @@ This is intentionally unusual and full of deliberate fallbacks:
 - **Everyone who authenticates becomes `admin`.** Student/teacher self-registration is disabled. `register()` creates a Firebase Auth user then immediately *deletes* it and throws "Access Denied" — the only way to get an account is for an admin to pre-add the email in the Firebase console, after which the user signs in (first sign-in auto-creates an `admin` Firestore profile).
 - **Bootstrapped admins** are hardcoded by email (`nurshahidahmohdayob@gmail.com`, `shahidah.a@zera.edu.my`) in both `useAuth.tsx` and `firestore.rules` (`isBootstrappedAdmin`). Keep these two lists in sync.
 - **Local High-Availability / offline simulation mode**: on network errors, `login`/`register` fall back to a localStorage-backed fake session (`zera_active_local_credentials`, `zera_active_session`, `zera_local_registered_users`). `onAuthStateChanged` is short-circuited while a simulated session is active. This is why there's so much localStorage juggling — don't remove it assuming it's dead code.
-- Firestore errors go through `handleFirestoreError` / `OperationType` (exported from this file), which throws a JSON-stringified diagnostic.
+- Firestore errors go through `handleFirestoreError` / `OperationType` (in `src/lib/firestoreErrors.ts`), which throws a JSON-stringified diagnostic.
 
 ### UI (`src/App.tsx` + `src/components/`)
 `App.tsx` holds the shell: `AuthProvider` wrapper, `Navbar`, the OPAC/AdminPanel toggle, and `AuthModal`. View switching is local `useState` (no router) — `OPAC` tabs and `AdminPanel` sidebar both select components by string id. Components split into `components/opac/` (public) and `components/admin/` (dashboard). Animations use `motion`/`framer-motion`.

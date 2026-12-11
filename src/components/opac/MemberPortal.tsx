@@ -20,7 +20,8 @@ import { collection, query, where, getDocs, onSnapshot, orderBy } from 'firebase
 import { UserProfile, Loan, Book } from '@/src/types/index';
 import { cn } from '@/src/lib/utils';
 import { format, isAfter, parseISO } from 'date-fns';
-import { useAuth, handleFirestoreError, OperationType } from '@/src/hooks/useAuth';
+import { useAuth } from '@/src/hooks/useAuth';
+import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
 import { useUserHolds } from '@/src/hooks/useHolds';
 import { HoldService } from '@/src/services/libraryService';
 import { BorrowingPolicy } from './BorrowingPolicy';
@@ -34,7 +35,6 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({ onOpenAuth }) => {
   const [typedName, setTypedName] = useState('');
   const [selectedRole, setSelectedRole] = useState<'student' | 'teacher'>('student');
   const [matchedCandidates, setMatchedCandidates] = useState<UserProfile[]>([]);
-  const [memberId, setMemberId] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loans, setLoans] = useState<(Loan & { book?: Book })[]>([]);
   const [loading, setLoading] = useState(false);
@@ -401,7 +401,6 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({ onOpenAuth }) => {
                     console.error("Logout failed:", e);
                   }
                   setProfile(null);
-                  setMemberId('');
                   setTypedName('');
                   setMatchedCandidates([]);
                 }}

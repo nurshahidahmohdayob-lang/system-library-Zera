@@ -1,18 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ShoppingCart, 
-  Plus, 
-  Trash2, 
-  CheckCircle2, 
-  DollarSign, 
-  Package, 
+import {
+  ShoppingCart,
+  Plus,
+  Trash2,
+  DollarSign,
+  Package,
   Clock,
-  ExternalLink,
-  ChevronRight,
   Edit2,
   X,
-  Loader2,
-  AlertTriangle
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { collection, onSnapshot, query, orderBy, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';

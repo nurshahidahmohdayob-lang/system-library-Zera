@@ -1,20 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Plus, 
-  Trash2, 
-  X, 
-  Search, 
-  Book as BookIcon, 
-  RefreshCcw, 
-  Save, 
-  ChevronLeft, 
+import {
+  Plus,
+  Trash2,
+  X,
+  Search,
+  Book as BookIcon,
+  RefreshCcw,
+  Save,
+  ChevronLeft,
   ChevronRight,
   Barcode,
   Loader2,
   Edit2,
-  Archive,
   UploadCloud,
-  Layers,
   Copy,
   CheckCircle2,
   CalendarPlus,
@@ -24,7 +22,7 @@ import {
 import { db } from '@/src/lib/firebase';
 import { BatchBookImporter } from './BatchBookImporter';
 import { EditionFixer } from './EditionFixer';
-import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, orderBy, limit, startAfter, getDoc, onSnapshot, where } from 'firebase/firestore';
+import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, onSnapshot, where } from 'firebase/firestore';
 import { Book, Loan } from '@/src/types';
 import { cn, clean } from '@/src/lib/utils';
 import { lookupBookByIsbn, lookupBookByTitle, fetchSynopsisFromWeb, fetchWebEnrichment, fetchLexileFromWeb, fetchCoverFromWeb, isRealSynopsis, isRealCover } from '@/src/services/catalogService';

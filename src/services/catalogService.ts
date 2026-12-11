@@ -1,19 +1,5 @@
 import { Book } from '@/src/types';
-
-/**
- * Pull a publication year out of whatever date string a catalogue returns.
- *
- * Open Library writes dates in several shapes — "2018-09-06", "September 6,
- * 2018", "Sep 2018", "2018" — so a positional slice cannot work: slice(-4) on
- * "2018-09-06" yields "9-06", which parsed as the year 9. Take the first
- * plausible four-digit year instead, anywhere in the string. Digit
- * boundaries, not word boundaries, so "c2004" (copyright 2004, common in
- * library records) still yields 2004.
- */
-export const yearFromDateString = (raw: unknown): number | undefined => {
-  const m = String(raw ?? '').match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
-  return m ? parseInt(m[1], 10) : undefined;
-};
+import { yearFromDateString } from '@/src/lib/editionFacts';
 
 // Simple in-memory cache to make repeated lookups instant
 const lookupCache = new Map<string, Partial<Book>>();
@@ -153,6 +139,30 @@ const GOOGLE_BOOKS_KEY: string = import.meta.env.VITE_GOOGLE_BOOKS_API_KEY || ''
 const googleBooksUrl = (query: string, extra = ''): string =>
   `https://www.googleapis.com/books/v1/volumes?q=${query}${extra}${GOOGLE_BOOKS_KEY ? `&key=${GOOGLE_BOOKS_KEY}` : ''}`;
 
+/** Best ISBN from a Google Books volume: ISBN-13, then ISBN-10, then whatever is listed. */
+const pickGoogleIsbn = (info: any, fallback: string): string =>
+  info.industryIdentifiers
+    ? (info.industryIdentifiers.find((id: any) => id.type === 'ISBN_13')?.identifier ||
+       info.industryIdentifiers.find((id: any) => id.type === 'ISBN_10')?.identifier ||
+       info.industryIdentifiers[0].identifier)
+    : fallback;
+
+/** Map a Google Books volumeInfo to a draft catalogue record (ISBN lookups). */
+const googleVolumeToBook = (info: any, isbn: string, source: string): Partial<Book> => ({
+  isbn,
+  title: info.title,
+  author: info.authors ? info.authors.join(', ') : 'Unknown Author',
+  description: info.description || '',
+  category: info.categories ? info.categories[0] : 'General',
+  coverUrl: info.imageLinks ? info.imageLinks.thumbnail.replace('http:', 'https:') : '',
+  publisher: info.publisher,
+  publishedYear: info.publishedDate ? parseInt(info.publishedDate.split('-')[0]) : undefined,
+  subjects: info.categories || [],
+  pageCount: info.pageCount,
+  language: info.language,
+  source
+} as any);
+
 /**
  * True when the text is an actual synopsis rather than one of the
  * system-generated placeholder strings stamped on records with no abstract.
@@ -168,6 +178,19 @@ export function isRealSynopsis(text?: string | null): text is string {
     !t.startsWith('Institutional archive record for');
 }
 
+/** POST a book to the server's enrichment endpoint (/api/v1/enrich-book-ai). */
+const postEnrichRequest = (book: Partial<Book>) =>
+  fetchWithTimeout('/api/v1/enrich-book-ai', ENRICH_TIMEOUT_MS, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: book.title || '',
+      author: book.author || '',
+      isbn: book.isbn || '',
+      description: isRealSynopsis(book.description) ? book.description : ''
+    })
+  });
+
 /**
  * Fetches a synopsis/plot summary from the web (Google Books, Open Library,
  * LOC — with the server's AI fallback) for a book identified by title and/or ISBN.
@@ -176,16 +199,7 @@ export function isRealSynopsis(text?: string | null): text is string {
 export async function fetchSynopsisFromWeb(book: Partial<Book>): Promise<string> {
   if (!book.title && !book.isbn) return '';
   try {
-    const res = await fetchWithTimeout('/api/v1/enrich-book-ai', ENRICH_TIMEOUT_MS, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: book.title || '',
-        author: book.author || '',
-        isbn: book.isbn || '',
-        description: isRealSynopsis(book.description) ? book.description : ''
-      })
-    });
+    const res = await postEnrichRequest(book);
     if (res.ok) {
       const data = await res.json();
       if (isRealSynopsis(data?.description)) return data.description.trim();
@@ -209,16 +223,7 @@ export async function fetchWebEnrichment(
   const empty = { description: '', publisher: '', author: '' };
   if (!book.title && !book.isbn) return empty;
   try {
-    const res = await fetchWithTimeout('/api/v1/enrich-book-ai', ENRICH_TIMEOUT_MS, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: book.title || '',
-        author: book.author || '',
-        isbn: book.isbn || '',
-        description: isRealSynopsis(book.description) ? book.description : ''
-      })
-    });
+    const res = await postEnrichRequest(book);
     if (res.ok) {
       const data = await res.json();
       const ws = data?.webSourced || {};
@@ -482,27 +487,7 @@ export async function lookupBookByIsbn(isbn: string): Promise<Partial<Book> | nu
       if (!data.items) throw new Error();
       const info = data.items[0].volumeInfo;
       
-      const parsedIsbn = info.industryIdentifiers
-        ? (info.industryIdentifiers.find((id: any) => id.type === 'ISBN_13')?.identifier || 
-           info.industryIdentifiers.find((id: any) => id.type === 'ISBN_10')?.identifier || 
-           info.industryIdentifiers[0].identifier)
-        : sanitizedIsbn;
-
-      const result = {
-        isbn: parsedIsbn,
-        title: info.title,
-        author: info.authors ? info.authors.join(', ') : 'Unknown Author',
-        description: info.description || '',
-        category: info.categories ? info.categories[0] : 'General',
-        coverUrl: info.imageLinks ? info.imageLinks.thumbnail.replace('http:', 'https:') : '',
-        publisher: info.publisher,
-        publishedYear: info.publishedDate ? parseInt(info.publishedDate.split('-')[0]) : undefined,
-        subjects: info.categories || [],
-        pageCount: info.pageCount,
-        language: info.language,
-        source: 'Google'
-      } as any;
-      return result;
+      return googleVolumeToBook(info, pickGoogleIsbn(info, sanitizedIsbn), 'Google');
     };
 
     const searchOL = async () => {
@@ -562,21 +547,7 @@ async function searchGoogleFallback(isbn: string): Promise<Partial<Book> | null>
     if (!res.ok) return null;
     const data = await res.json();
     if (!data.items || data.items.length === 0) return null;
-    const info = data.items[0].volumeInfo;
-    return {
-      isbn: isbn,
-      title: info.title,
-      author: info.authors ? info.authors.join(', ') : 'Unknown Author',
-      description: info.description || '',
-      category: info.categories ? info.categories[0] : 'General',
-      coverUrl: info.imageLinks ? info.imageLinks.thumbnail.replace('http:', 'https:') : '',
-      publisher: info.publisher,
-      publishedYear: info.publishedDate ? parseInt(info.publishedDate.split('-')[0]) : undefined,
-      subjects: info.categories || [],
-      pageCount: info.pageCount,
-      language: info.language,
-      source: 'Google Fallback'
-    } as any;
+    return googleVolumeToBook(data.items[0].volumeInfo, isbn, 'Google Fallback');
   } catch {
     return null;
   }
@@ -605,38 +576,31 @@ export async function lookupBookByTitle(title: string): Promise<Partial<Book>[] 
 
     const books: Partial<Book>[] = [];
 
-    if (items.length > 0) {
-      for (const item of items) {
-        const info = item.volumeInfo;
-        const parsedIsbn = info.industryIdentifiers
-          ? (info.industryIdentifiers.find((id: any) => id.type === 'ISBN_13')?.identifier || 
-             info.industryIdentifiers.find((id: any) => id.type === 'ISBN_10')?.identifier || 
-             info.industryIdentifiers[0].identifier)
-          : '';
+    // Deep-enrich every match in parallel; Promise.all keeps the result order.
+    books.push(...await Promise.all(items.map(async (item) => {
+      const info = item.volumeInfo;
+      const parsedIsbn = pickGoogleIsbn(info, '');
 
-        // Clean description from HTML tags
-        let cleanedDesc = info.description || '';
-        cleanedDesc = cleanedDesc.replace(/<[^>]*>/g, '').trim();
+      // Clean description from HTML tags
+      let cleanedDesc = info.description || '';
+      cleanedDesc = cleanedDesc.replace(/<[^>]*>/g, '').trim();
 
-        const draft: Partial<Book> = {
-          isbn: parsedIsbn,
-          title: info.title,
-          author: info.authors ? info.authors.join(', ') : 'Unknown Author',
-          description: cleanedDesc,
-          category: info.categories ? info.categories[0] : 'General',
-          coverUrl: info.imageLinks?.thumbnail ? info.imageLinks.thumbnail.replace('http:', 'https:') : '',
-          publisher: info.publisher || '',
-          publishedYear: info.publishedDate ? parseInt(info.publishedDate.split('-')[0]) : undefined,
-          subjects: info.categories || [],
-          pageCount: info.pageCount || 0,
-          language: info.language || 'English'
-        };
+      const draft: Partial<Book> = {
+        isbn: parsedIsbn,
+        title: info.title,
+        author: info.authors ? info.authors.join(', ') : 'Unknown Author',
+        description: cleanedDesc,
+        category: info.categories ? info.categories[0] : 'General',
+        coverUrl: info.imageLinks?.thumbnail ? info.imageLinks.thumbnail.replace('http:', 'https:') : '',
+        publisher: info.publisher || '',
+        publishedYear: info.publishedDate ? parseInt(info.publishedDate.split('-')[0]) : undefined,
+        subjects: info.categories || [],
+        pageCount: info.pageCount || 0,
+        language: info.language || 'English'
+      };
 
-        // Perform deep enrichment for each match
-        const enriched = await enrichBookDetails(draft);
-        books.push(enriched);
-      }
-    }
+      return enrichBookDetails(draft);
+    })));
 
     // Strategy 2: If Google Books yielded nothing, try Open Library Search API
     if (books.length === 0) {
@@ -646,7 +610,7 @@ export async function lookupBookByTitle(title: string): Promise<Partial<Book>[] 
         if (olRes.ok) {
           const olData = await olRes.json();
           if (olData.docs && olData.docs.length > 0) {
-            for (const doc of olData.docs) {
+            books.push(...await Promise.all(olData.docs.map(async (doc: any) => {
               const firstIsbn = doc.isbn ? doc.isbn[0] : '';
               const docAuthor = doc.author_name ? doc.author_name.join(', ') : 'Unknown Author';
               
@@ -664,9 +628,8 @@ export async function lookupBookByTitle(title: string): Promise<Partial<Book>[] 
                 language: doc.language ? doc.language[0] : 'English'
               };
 
-              const enriched = await enrichBookDetails(draft);
-              books.push(enriched);
-            }
+              return enrichBookDetails(draft);
+            })));
           }
         }
       } catch (olError) {

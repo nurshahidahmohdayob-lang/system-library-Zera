@@ -13,15 +13,15 @@ import {
   updateDoc
 } from 'firebase/firestore';
 import { db } from '@/src/lib/firebase';
+import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
 import { UserProfile, Loan, Book as BookType } from '@/src/types';
-import { 
-  User as UserIcon, 
-  Mail, 
-  Tag, 
-  GraduationCap, 
-  Plus, 
-  X, 
-  Phone, 
+import {
+  User as UserIcon,
+  Mail,
+  GraduationCap,
+  Plus,
+  X,
+  Phone,
   Building,
   Library,
   Search,
@@ -29,7 +29,6 @@ import {
   ChevronLeft,
   Trash2,
   BookOpen,
-  Archive,
   Edit2,
   Clock,
   Loader2,
@@ -68,39 +67,6 @@ const fmtLoanDate = (v: any): string => {
   const d = parseLoanDate(v);
   return d ? format(d, 'MMM d, yyyy') : '';
 };
-
-enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
-
-interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-  }
-}
-
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: null, // We don't have easy access to auth here without passing it
-      email: null,
-    },
-    operationType,
-    path
-  }
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}
 
 export const UserManagement: React.FC<UserManagementProps> = ({ roleFilter }) => {
   const [users, setUsers] = useState<UserProfile[]>([]);

@@ -15,13 +15,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/src/lib/firebase';
 import { Book } from '@/src/types';
 import { cn, clean } from '@/src/lib/utils';
-
-// SheetJS (~500KB) is only loaded when the user actually uploads a workbook.
-let xlsxPromise: Promise<typeof import('xlsx')> | null = null;
-const loadXlsx = () => {
-  if (!xlsxPromise) xlsxPromise = import('xlsx');
-  return xlsxPromise;
-};
+import { loadXlsx } from '@/src/lib/importParsing';
 
 // A single book pulled out of an uploaded file.
 interface ListRow {

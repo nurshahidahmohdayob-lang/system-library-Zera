@@ -45,36 +45,16 @@ export class BarcodeService {
     const usedNumbers = new Set<number>();
 
     try {
-      if (type === 'student' || type === 'staff') {
-        const role = type === 'student' ? 'student' : 'teacher';
-        const q = query(
-          collection(db, 'users'),
-          where('role', '==', role)
-        );
-        const snap = await getDocs(q);
-        snap.docs.forEach(docSnap => {
-          const barcode = docSnap.data().barcode;
-          if (barcode && typeof barcode === 'string' && barcode.startsWith(prefix)) {
-            const numPart = barcode.substring(prefix.length);
-            const num = parseInt(numPart, 10);
-            if (!isNaN(num)) {
-              usedNumbers.add(num);
-            }
-          }
-        });
-      } else {
-        const snap = await getDocs(collection(db, 'books'));
-        snap.docs.forEach(docSnap => {
-          const barcode = docSnap.data().barcode;
-          if (barcode && typeof barcode === 'string' && barcode.startsWith(prefix)) {
-            const numPart = barcode.substring(prefix.length);
-            const num = parseInt(numPart, 10);
-            if (!isNaN(num)) {
-              usedNumbers.add(num);
-            }
-          }
-        });
-      }
+      const snap = type === 'book'
+        ? await getDocs(collection(db, 'books'))
+        : await getDocs(query(collection(db, 'users'), where('role', '==', type === 'student' ? 'student' : 'teacher')));
+      snap.docs.forEach(docSnap => {
+        const barcode = docSnap.data().barcode;
+        if (typeof barcode === 'string' && barcode.startsWith(prefix)) {
+          const num = parseInt(barcode.substring(prefix.length), 10);
+          if (!isNaN(num)) usedNumbers.add(num);
+        }
+      });
     } catch (err) {
       console.error("Error checking existing barcodes from DB:", err);
     }

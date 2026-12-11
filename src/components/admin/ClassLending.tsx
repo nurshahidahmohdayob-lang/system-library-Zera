@@ -1,11 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Loader2, X, CheckCircle2, AlertCircle, BookOpen, Users } from 'lucide-react';
-import { db } from '@/src/lib/firebase';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { UserProfile, Loan } from '@/src/types';
-import { cn } from '@/src/lib/utils';
+import { UserProfile } from '@/src/types';
 import { issueBook, LendingError } from '@/src/services/lendingService';
 import { STUDENT_LOAN_LIMIT } from '@/src/lib/borrowingPolicy';
+import { useClassGroups, ClassGroupPicker, groupLabel } from './classGroups';
 
 /**
  * Issue books to a whole class in one pass.
@@ -17,68 +15,18 @@ import { STUDENT_LOAN_LIMIT } from '@/src/lib/borrowingPolicy';
  * list and never selects anybody.
  */
 
-type GroupField = 'cohort' | 'grade';
-const UNSET = '(No class recorded)';
-
 interface RowState {
   issuing: boolean;
   error: string | null;
   issued: { title: string; barcode: string }[];
 }
 
-const val = (u: UserProfile, f: GroupField) =>
-  String((u as unknown as Record<string, unknown>)[f] ?? '').trim();
-const groupKey = (u: UserProfile, f: GroupField) => val(u, f) || UNSET;
-
 export const ClassLending: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const [members, setMembers] = useState<UserProfile[]>([]);
-  const [existingLoans, setExistingLoans] = useState<Loan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [groupBy, setGroupBy] = useState<GroupField>('cohort');
-  const [selected, setSelected] = useState('');
+  const { loans: existingLoans, loading, groupBy, setGroupBy, selected, setSelected, groups, classList } =
+    useClassGroups('Class lending');
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [u, l] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'loans'))]);
-        setMembers(u.docs.map(d => ({ ...d.data(), uid: d.id } as UserProfile)).filter(m => m.role === 'student'));
-        setExistingLoans(l.docs.map(d => ({ ...d.data(), id: d.id } as Loan)));
-      } catch (err) {
-        console.error('Class lending load failed:', err);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  const groups = useMemo(() => {
-    const counts = new Map<string, number>();
-    members.forEach(m => {
-      const v = groupKey(m, groupBy);
-      counts.set(v, (counts.get(v) || 0) + 1);
-    });
-    const yearNum = (g: string) => {
-      const m = g.match(/^year\s*(\d+)\b/i);
-      return m ? parseInt(m[1], 10) : Number.POSITIVE_INFINITY;
-    };
-    return [...counts.entries()].sort((a, b) =>
-      Number(a[0] === UNSET) - Number(b[0] === UNSET) ||
-      yearNum(a[0]) - yearNum(b[0]) ||
-      a[0].localeCompare(b[0], undefined, { numeric: true })
-    );
-  }, [members, groupBy]);
-
-  useEffect(() => { setSelected(''); }, [groupBy]);
-
-  const classList = useMemo(() =>
-    selected
-      ? members.filter(m => groupKey(m, groupBy) === selected)
-          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-      : [],
-    [members, groupBy, selected]);
 
   /** Books this student already had out before this session began. */
   const heldBefore = (uid: string) =>
@@ -140,20 +88,7 @@ export const ClassLending: React.FC<{ onClose: () => void }> = ({ onClose }) => 
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-full border border-natural-border overflow-hidden">
-              {(['cohort', 'grade'] as GroupField[]).map(f => (
-                <button key={f} type="button" onClick={() => setGroupBy(f)}
-                  className={cn('px-4 py-2 text-[10px] font-black uppercase tracking-widest transition-colors',
-                    groupBy === f ? 'bg-zera-emerald text-white' : 'bg-white text-natural-muted hover:bg-natural-bg')}>
-                  {f === 'cohort' ? 'Year group' : 'Class'}
-                </button>
-              ))}
-            </div>
-            <select value={selected} onChange={e => setSelected(e.target.value)}
-              className="px-4 py-2 bg-natural-bg border border-natural-border rounded-full text-xs font-bold focus:outline-none focus:ring-2 focus:ring-zera-emerald">
-              <option value="">Choose a {groupBy === 'cohort' ? 'year group' : 'class'}…</option>
-              {groups.map(([g, n]) => <option key={g} value={g}>{g} ({n})</option>)}
-            </select>
+            <ClassGroupPicker groupBy={groupBy} setGroupBy={setGroupBy} selected={selected} setSelected={setSelected} groups={groups} />
             {selected && (
               <div className="ml-auto flex gap-2">
                 <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-zera-emerald/10 text-zera-emerald border border-zera-emerald/20">
@@ -172,7 +107,7 @@ export const ClassLending: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <div className="py-20 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-zera-emerald" /></div>
           ) : !selected ? (
             <p className="py-20 text-center text-natural-muted font-serif italic text-lg">
-              Choose a {groupBy === 'cohort' ? 'year group' : 'class'} to bring up the register.
+              Choose a {groupLabel(groupBy).toLowerCase()} to bring up the register.
             </p>
           ) : classList.length === 0 ? (
             <p className="py-20 text-center text-natural-muted font-serif italic text-lg">No students in this group.</p>

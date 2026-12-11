@@ -1,18 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { 
+import {
   UploadCloud,
   X,
   CheckCircle2,
-  AlertTriangle, 
-  Loader2, 
-  FileText, 
-  FileSpreadsheet, 
-  Sparkles, 
-  Clipboard, 
-  ChevronRight, 
-  BookOpen, 
-  Check, 
-  RefreshCcw,
+  AlertTriangle,
+  Loader2,
+  Sparkles,
+  ChevronRight,
+  BookOpen,
+  Check,
   Search,
   Book as BookIcon,
   Layers,
@@ -20,7 +16,9 @@ import {
   Link2
 } from 'lucide-react';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { db, auth } from '@/src/lib/firebase';
+import { db } from '@/src/lib/firebase';
+import { handleFirestoreError, OperationType } from '@/src/lib/firestoreErrors';
+import { loadXlsx } from '@/src/lib/importParsing';
 import { collection, addDoc } from 'firebase/firestore';
 import { Book } from '@/src/types';
 import { BarcodeService } from '@/src/services/BarcodeService';
@@ -37,13 +35,6 @@ const loadPdfjs = () => {
     });
   }
   return pdfjsPromise;
-};
-
-// SheetJS (~500KB) is likewise only loaded when an Excel file is imported.
-let xlsxPromise: Promise<typeof import('xlsx')> | null = null;
-const loadXlsx = () => {
-  if (!xlsxPromise) xlsxPromise = import('xlsx');
-  return xlsxPromise;
 };
 
 // ---- PDF text reconstruction helpers ----
@@ -166,43 +157,6 @@ const reconstructReportMatrix = (lines: PdfFrag[][]): string[][] | null => {
   return [headerCells.map(h => h.trim()), ...records];
 };
 
-enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
-
-interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-  }
-}
-
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-    },
-    operationType,
-    path
-  };
-  console.error('Firestore Error in Importer: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}
-
 interface BatchBookImporterProps {
   onClose: () => void;
 }
@@ -284,7 +238,7 @@ const rowsFromMatrix = (
         reason: 'Both Title and ISBN are empty. At least one identifier is required.',
       });
     } else {
-      rows.push({ title, author, isbn, category, copies, description });
+      rows.push({ title, author, isbn, category, copies, description, lexile });
     }
   });
   return { rows, errors };

@@ -1,450 +1,8 @@
 import express from 'express';
 import path from 'path';
 import 'dotenv/config';
-
-const AP_STUDENTS = [
-  {
-    id: "ST-1035",
-    first_name: "Ahmad",
-    last_name: "Zainuddin",
-    nric_name: "Ahmad Zainuddin bin Abdul",
-    preferred_name: "Ahmad",
-    email: "ahmad.z@zera.edu.my",
-    phone: "+6013-445-6622",
-    gender: "male",
-    class: "11-A",
-    grade: "Grade 11",
-    status: "active",
-    cohort: "2025/2026",
-    date_of_birth: "2009-08-14"
-  },
-  {
-    id: "ST-1142",
-    first_name: "Chloe",
-    last_name: "Lim",
-    nric_name: "Chloe Lim Jia Ying",
-    preferred_name: "Chloe",
-    email: "chloe.lim@zera.edu.my",
-    phone: "+6017-233-1188",
-    gender: "female",
-    class: "10-B",
-    grade: "Grade 10",
-    status: "active",
-    cohort: "2026/2027",
-    date_of_birth: "2010-11-22"
-  },
-  {
-    id: "ST-1250",
-    first_name: "Muhammad",
-    last_name: "Harith",
-    nric_name: "Muhammad Harith bin Imran",
-    preferred_name: "Harith",
-    email: "harith.i@zera.edu.my",
-    phone: "+6019-994-5511",
-    gender: "male",
-    class: "12-C",
-    grade: "Grade 12",
-    status: "active",
-    cohort: "2025/2026",
-    date_of_birth: "2008-05-30"
-  },
-  {
-    id: "ST-1390",
-    first_name: "Sarah",
-    last_name: "Alatas",
-    nric_name: "Sarah binte Syed Alatas",
-    preferred_name: "Sarah",
-    email: "sarah.alatas@zera.edu.my",
-    phone: "+6012-778-9900",
-    gender: "female",
-    class: "9-A",
-    grade: "Grade 9",
-    status: "active",
-    cohort: "2026/2027",
-    date_of_birth: "2011-02-14"
-  },
-  {
-    id: "ST-1411",
-    first_name: "Marcus",
-    last_name: "Tan",
-    nric_name: "Marcus Tan Wei Jie",
-    preferred_name: "Marcus",
-    email: "marcus.tan@zera.edu.my",
-    phone: "+6011-2188-7755",
-    gender: "male",
-    class: "11-B",
-    grade: "Grade 11",
-    status: "active",
-    cohort: "2025/2026",
-    date_of_birth: "2009-06-18"
-  },
-  {
-    id: "ST-1520",
-    first_name: "Divya",
-    last_name: "Rao",
-    nric_name: "Divya s/o Rajesh Rao",
-    preferred_name: "Divya",
-    email: "divya.rao@zera.edu.my",
-    phone: "+6014-556-7788",
-    gender: "female",
-    class: "12-A",
-    grade: "Grade 12",
-    status: "active",
-    cohort: "2025/2026",
-    date_of_birth: "2008-09-02"
-  },
-  {
-    id: "ST-1602",
-    first_name: "Nur",
-    last_name: "Aishah",
-    nric_name: "Nur Aishah binti Zakaryya",
-    preferred_name: "Aishah",
-    email: "aishah.z@zera.edu.my",
-    phone: "+6018-299-1002",
-    gender: "female",
-    class: "10-A",
-    grade: "Grade 10",
-    status: "active",
-    cohort: "2026/2027",
-    date_of_birth: "2010-01-25"
-  }
-];
-
-// Helper dictionaries for generating remaining 193 student profiles dynamically & deterministically
-const MALE_FIRST_NAMES = [
-  "Aiman", "Hafiz", "Adam", "Khairul", "Farhan", "Luqman", "Amir", "Syakir", "Raziq", "Zul",
-  "Lucas", "Wei", "Jun", "Zhi", "Ming", "Han", "Kai", "Daniel", "Ethan", "Zack",
-  "Arun", "Karthik", "Sanjay", "Shankar", "Vikram", "Rajesh", "Vijay", "Anand", "Rohan", "Dev",
-  "Bryan", "Darren", "Isaac", "Jayden", "Ryan", "Justin", "Kaelen", "Nicholas", "Rayyan", "Faris",
-  "Ashwin", "Fadhil", "Govind", "Harris", "Ivan", "Joshua", "Kevin", "Leo", "Mikhail", "Naufal"
-];
-
-const FEMALE_FIRST_NAMES = [
-  "Farah", "Siti", "Nuraliah", "Amira", "Aqilah", "Zahra", "Aisya", "Yasmin", "Huda", "Syifa",
-  "Emily", "Yi", "Xin", "Jia", "Mei", "Ling", "Ying", "Yee", "Rachel", "Chloe",
-  "Priya", "Anjali", "Meira", "Kavitha", "Rani", "Deepa", "Gayatri", "Neha", "Pooja", "Shanti",
-  "Audrey", "Clarissa", "Fiona", "Grace", "Hannah", "Natalie", "Olivia", "Sophia", "Zoe", "Zara",
-  "Alia", "Balkis", "Dahlia", "Elisa", "Fatima", "Irdina", "Kamini", "Leela", "Nisha", "Shalini"
-];
-
-const LAST_NAMES = [
-  "Kamal", "Zulkifli", "Hassan", "Yusof", "Razak", "Rahman", "Musa", "Idris", "Ismail", "Ibrahim",
-  "Chen", "Lee", "Wong", "Chan", "Lim", "Ong", "Ng", "Tan", "Chiew", "Yip",
-  "Subramaniam", "Krishnan", "Raman", "Nair", "Pillay", "Kumar", "Iyer", "Rao", "Patel", "Sharma",
-  "Alatas", "Zakaryya", "Imran", "Abdul", "Othman", "Goh", "Teoh", "Cheah", "Murugan", "Naidu",
-  "Pinto", "Rozario", "Santiago", "Siddique", "Talib", "Vengadasalam", "Wee", "Xu", "Yeoh", "Zainal"
-];
-
-const CLASSES = ["9-A", "9-B", "10-A", "10-B", "11-A", "11-B", "12-A", "12-B", "12-C"];
-
-// Generate exactly 193 more unique students to sum up to exactly 200
-for (let i = 1; i <= 193; i++) {
-  const gender = (i % 2 === 0) ? "female" : "male";
-  const firstName = gender === "male"
-    ? MALE_FIRST_NAMES[(i - 1) % MALE_FIRST_NAMES.length]
-    : FEMALE_FIRST_NAMES[(i - 1) % FEMALE_FIRST_NAMES.length];
-  const lastName = LAST_NAMES[(i - 1) % LAST_NAMES.length];
-  
-  // Construct a realistic full NRIC naming pattern
-  let nricName: string;
-  if (i % 3 === 0) {
-    nricName = gender === "male" 
-      ? `${firstName} ${lastName} bin Othman` 
-      : `${firstName} ${lastName} binti Othman`;
-  } else if (i % 3 === 1) {
-    nricName = gender === "male" 
-      ? `${firstName} ${lastName} s/o Sivan` 
-      : `${firstName} ${lastName} d/o Sivan`;
-  } else {
-    nricName = `${firstName} ${lastName}`;
-  }
-
-  const id = `ST-${2000 + i}`;
-  const preferredName = firstName;
-  const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}.${i}@zera.edu.my`;
-  const phone = `+601${(i % 9) + 1}-${700 + (i % 250)}-${1000 + (i % 8999)}`;
-  const classIndex = i % CLASSES.length;
-  const studentClass = CLASSES[classIndex];
-  
-  let grade = "Grade 9";
-  let dobYear = 2011;
-  
-  if (studentClass.startsWith("10")) {
-    grade = "Grade 10";
-    dobYear = 2010;
-  } else if (studentClass.startsWith("11")) {
-    grade = "Grade 11";
-    dobYear = 2009;
-  } else if (studentClass.startsWith("12")) {
-    grade = "Grade 12";
-    dobYear = 2008;
-  }
-  
-  const cohort = (grade === "Grade 9" || grade === "Grade 10") ? "2026/2027" : "2025/2026";
-  
-  // Stable dynamic birthdate definition
-  const dobMonth = String((i % 12) + 1).padStart(2, '0');
-  const dobDay = String((i % 28) + 1).padStart(2, '0');
-  const dateOfBirth = `${dobYear}-${dobMonth}-${dobDay}`;
-
-  AP_STUDENTS.push({
-    id,
-    first_name: firstName,
-    last_name: lastName,
-    nric_name: nricName,
-    preferred_name: preferredName,
-    email,
-    phone,
-    gender,
-    class: studentClass,
-    grade: grade,
-    status: "active",
-    cohort,
-    date_of_birth: dateOfBirth
-  });
-}
-
-const AP_STAFF = [
-  {
-    id: "SF-201",
-    first_name: "Shahidah",
-    last_name: "Ayob",
-    nric_name: "Nur Shahidah binti Mohd Ayob",
-    preferred_name: "Shahidah",
-    email: "shahidah.a@zera.edu.my",
-    phone: "+6012-334-5566",
-    job_title: "Senior Lecturer",
-    job_type: "Full-time",
-    commencement_date: "2021-01-10",
-    leave_date: null
-  },
-  {
-    id: "SF-202",
-    first_name: "Richard",
-    last_name: "Hendricks",
-    nric_name: "Richard Hendricks",
-    preferred_name: "Richard",
-    email: "r.hendricks@zera.edu.my",
-    phone: "+6019-223-4455",
-    job_title: "Head of Computer Science",
-    job_type: "Full-time",
-    commencement_date: "2018-06-01",
-    leave_date: null
-  },
-  {
-    id: "SF-203",
-    first_name: "Aisha",
-    last_name: "Farooq",
-    nric_name: "Aisha binte Farooq",
-    preferred_name: "Aisha",
-    email: "aisha.f@zera.edu.my",
-    phone: "+6017-778-8899",
-    job_title: "Mathematics Teacher",
-    job_type: "Full-time",
-    commencement_date: "2020-09-01",
-    leave_date: "2028-12-31"
-  },
-  {
-    id: "SF-204",
-    first_name: "Devi",
-    last_name: "Subramanian",
-    nric_name: "Devi Subramanian",
-    preferred_name: "Devi",
-    email: "devi.s@zera.edu.my",
-    phone: "+6011-334-9988",
-    job_title: "Science Educator",
-    job_type: "Full-time",
-    commencement_date: "2022-02-15",
-    leave_date: null
-  },
-  {
-    id: "SF-205",
-    first_name: "Marcus",
-    last_name: "Aurelius",
-    nric_name: "Marcus Aurelius",
-    preferred_name: "Marcus",
-    email: "marcus.a@zera.edu.my",
-    phone: "+6015-889-1122",
-    job_title: "History Teacher",
-    job_type: "Part-time",
-    commencement_date: "2019-01-01",
-    leave_date: "2025-05-01" // Inactive staff (leave date passed)
-  },
-  {
-    id: "SF-206",
-    first_name: "Jane",
-    last_name: "Doe",
-    nric_name: "Jane Doe",
-    preferred_name: "Jane",
-    email: "j.doe@zera.edu.my",
-    phone: "+6016-554-3321",
-    job_title: "Literature Teacher",
-    job_type: "Full-time",
-    commencement_date: "2023-01-01",
-    leave_date: null
-  },
-  {
-    id: "SF-207",
-    first_name: "Kevin",
-    last_name: "Mitnick",
-    nric_name: "Kevin Mitnick",
-    preferred_name: "Kevin",
-    email: "k.mitnick@zera.edu.my",
-    phone: "+6014-998-7766",
-    job_title: "Security Administrator",
-    job_type: "Contract",
-    commencement_date: "2024-03-01",
-    leave_date: null
-  },
-  {
-    id: "SF-208",
-    first_name: "Siti",
-    last_name: "Aminah",
-    nric_name: "Siti Aminah binti Kassim",
-    preferred_name: "Siti",
-    email: "siti.aminah@zera.edu.my",
-    phone: "+6013-221-8899",
-    job_title: "Bahasa Melayu Teacher",
-    job_type: "Full-time",
-    commencement_date: "2015-05-20",
-    leave_date: null
-  },
-  {
-    id: "SF-209",
-    first_name: "Tan",
-    last_name: "Ah Teck",
-    nric_name: "Tan Ah Teck",
-    preferred_name: "Ah Teck",
-    email: "tan.at@zera.edu.my",
-    phone: "+6018-443-1254",
-    job_title: "Physics Teacher",
-    job_type: "Full-time",
-    commencement_date: "2021-08-01",
-    leave_date: null
-  },
-  {
-    id: "SF-210",
-    first_name: "David",
-    last_name: "Malcolms",
-    nric_name: "David Malcolms",
-    preferred_name: "David",
-    email: "d.malcolms@zera.edu.my",
-    phone: "+6017-312-5566",
-    job_title: "Art Teacher",
-    job_type: "Part-time",
-    commencement_date: "2026-01-01",
-    leave_date: null
-  },
-  {
-    id: "SF-211",
-    first_name: "Nur",
-    last_name: "Suhaila",
-    nric_name: "Nur Suhaila binti Mansor",
-    preferred_name: "Suhaila",
-    email: "suhaila.m@zera.edu.my",
-    phone: "+6019-388-4122",
-    job_title: "Chemistry Head",
-    job_type: "Full-time",
-    commencement_date: "2017-11-01",
-    leave_date: null
-  },
-  {
-    id: "SF-212",
-    first_name: "Winston",
-    last_name: "Churchill",
-    nric_name: "Winston Churchill",
-    preferred_name: "Winston",
-    email: "w.churchill@zera.edu.my",
-    phone: "+6012-321-4567",
-    job_title: "Public Speaking Coach",
-    job_type: "Part-time",
-    commencement_date: "2025-01-01",
-    leave_date: "2025-12-31" // Inactive
-  }
-];
-
-// Generate exactly 41 more staff members to make the total exactly 53 profiles
-const STAFF_JOB_TITLES = [
-  "Senior Lecturer",
-  "Mathematics Teacher",
-  "Science Educator",
-  "History Teacher",
-  "Literature Teacher",
-  "Language Department",
-  "Physics Teacher",
-  "Art Teacher",
-  "Chemistry Head",
-  "Georgetown Campus Deputy",
-  "Physical Education Coach",
-  "Biology Teacher",
-  "Social Studies Teacher",
-  "Economics Instructor",
-  "Music Director"
-];
-
-const STAFF_JOB_TYPES = ["Full-time", "Part-time", "Contract"];
-
-for (let i = 1; i <= 41; i++) {
-  const gender = (i % 2 === 0) ? "female" : "male";
-  const firstName = gender === "male"
-    ? MALE_FIRST_NAMES[(i + 5) % MALE_FIRST_NAMES.length]
-    : FEMALE_FIRST_NAMES[(i + 5) % FEMALE_FIRST_NAMES.length];
-  const lastName = LAST_NAMES[(i + 5) % LAST_NAMES.length];
-  
-  const id = `SF-${212 + i}`;
-  const preferredName = firstName;
-  const nricName = gender === "male"
-    ? `${firstName} ${lastName} s/o Sivan`
-    : `${firstName} ${lastName} d/o Sivan`;
-  const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}@zera.edu.my`;
-  const phone = `+601${(i % 9) + 1}-${500 + (i % 300)}-${2000 + (i % 6999)}`;
-  const jobTitle = STAFF_JOB_TITLES[i % STAFF_JOB_TITLES.length];
-  const jobType = STAFF_JOB_TYPES[i % STAFF_JOB_TYPES.length];
-  
-  AP_STAFF.push({
-    id,
-    first_name: firstName,
-    last_name: lastName,
-    nric_name: nricName,
-    preferred_name: preferredName,
-    email,
-    phone,
-    job_title: jobTitle,
-    job_type: jobType,
-    commencement_date: "2022-03-01",
-    leave_date: null
-  });
-}
-
-function getStaffStatus(commencement: string, leave: string | null): 'active' | 'inactive' {
-  const currentDate = new Date();
-  const commDate = new Date(commencement);
-  if (currentDate < commDate) {
-    return 'inactive';
-  }
-  if (leave) {
-    const leaveDate = new Date(leave);
-    if (currentDate > leaveDate) {
-      return 'inactive';
-    }
-  }
-  return 'active';
-}
-
-/**
- * Pull a publication year out of whatever date string a catalogue returns.
- *
- * Open Library writes dates in several shapes — "2018-09-06", "September 6,
- * 2018", "Sep 2018", "2018" — so a positional slice cannot work: slice(-4) on
- * "2018-09-06" yields "9-06", which parsed as the year 9. Take the first
- * plausible four-digit year instead, anywhere in the string. Digit
- * boundaries, not word boundaries, so "c2004" (copyright 2004, common in
- * library records) still yields 2004.
- */
-const yearFromDateString = (raw: unknown): number | undefined => {
-  const m = String(raw ?? '').match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
-  return m ? parseInt(m[1], 10) : undefined;
-};
+import { MOCK_STUDENTS, MOCK_STAFF, getStaffStatus } from './src/lib/mockRegistry.js';
+import { yearFromDateString } from './src/lib/editionFacts.js';
 
 /**
  * Per-host circuit breaker for the outbound bibliographic sources, mirroring the
@@ -490,6 +48,36 @@ export const noteHostSuccess = (url: string): void => {
 };
 
 /**
+ * Fetch from an external catalogue source with a hard timeout, feeding the host
+ * breaker: 429/5xx or a network failure count against the host, anything else
+ * clears it. `read` consumes the body inside the timeout. Throws when the host
+ * is marked down or the request/read fails.
+ */
+async function fetchFromSource<T>(
+  url: string,
+  timeoutMs: number,
+  read: (res: Response) => Promise<T>,
+  init: RequestInit = {},
+): Promise<T> {
+  if (isHostDown(url)) throw new Error(`Source ${breakerHost(url)} is marked down; skipping`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    if (res.status === 429 || res.status >= 500) noteHostFailure(url);
+    else noteHostSuccess(url);
+    return await read(res);
+  } catch (err) {
+    noteHostFailure(url);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const SOURCE_UA = 'ZeraLibrary/1.0 (library@zera.edu.my)';
+
+/**
  * Keyless Google Books requests all share one anonymous daily quota, which runs
  * dry and starts answering 429 — the point at which enrichment falls through to
  * the slower sources. Set GOOGLE_BOOKS_API_KEY for this install's own quota;
@@ -511,26 +99,10 @@ const googleBooksUrl = (query: string, extra = ''): string => {
 async function scrapeWebBookData(title: string, author?: string, isbn?: string): Promise<{ description: string; publisher: string; publishedYear?: number; author: string }> {
   const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
 
-  const fetchText = async (url: string, timeoutMs = 5000): Promise<string> => {
-    if (isHostDown(url)) return '';
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, {
-        headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
-        signal: controller.signal,
-      });
-      if (res.status === 429 || res.status >= 500) noteHostFailure(url);
-      else noteHostSuccess(url);
-      if (!res.ok) return '';
-      return await res.text();
-    } catch {
-      noteHostFailure(url);
-      return '';
-    } finally {
-      clearTimeout(timer);
-    }
-  };
+  const fetchText = (url: string, timeoutMs = 5000): Promise<string> =>
+    fetchFromSource(url, timeoutMs, res => (res.ok ? res.text() : Promise.resolve('')), {
+      headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
+    }).catch(() => '');
 
   // Normalise an extracted blurb: unescape JSON/unicode, strip HTML, decode entities.
   const cleanBlurb = (raw: string): string => {
@@ -916,26 +488,10 @@ export async function createApiApp() {
   // returns a `cover_i` (cover id) when a genuine cover actually exists — so we
   // never attach a blank placeholder. No API key and no per-user quota.
   const lookupCoverImage = async (title: string, author: string, isbn: string): Promise<string> => {
-    const olFetch = async (url: string): Promise<any | null> => {
-      if (isHostDown(url)) return null;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
-      try {
-        const r = await fetch(url, {
-          signal: controller.signal,
-          headers: { 'User-Agent': 'ZeraLibrary/1.0 (library@zera.edu.my)' },
-        });
-        if (r.status === 429 || r.status >= 500) noteHostFailure(url);
-        else noteHostSuccess(url);
-        if (!r.ok) return null;
-        return await r.json();
-      } catch {
-        noteHostFailure(url);
-        return null;
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    };
+    const olFetch = (url: string): Promise<any | null> =>
+      fetchFromSource(url, 3500, r => (r.ok ? r.json() : Promise.resolve(null)), {
+        headers: { 'User-Agent': SOURCE_UA },
+      }).catch(() => null);
 
     const coverFromId = (id: number | undefined): string =>
       typeof id === 'number' && id > 0 ? `https://covers.openlibrary.org/b/id/${id}-L.jpg` : '';
@@ -1006,21 +562,7 @@ export async function createApiApp() {
 
     const sru = async (query: string): Promise<string> => {
       const url = `${SRU}?version=1.1&operation=searchRetrieve&query=${encodeURIComponent(query)}&maximumRecords=1&recordSchema=mods`;
-      if (isHostDown(url)) return '';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      try {
-        const r = await fetch(url, { signal: controller.signal });
-        if (r.status === 429 || r.status >= 500) noteHostFailure(url);
-        else noteHostSuccess(url);
-        if (!r.ok) return '';
-        return await r.text();
-      } catch {
-        noteHostFailure(url);
-        return '';
-      } finally {
-        clearTimeout(timer);
-      }
+      return fetchFromSource(url, 5000, r => (r.ok ? r.text() : Promise.resolve(''))).catch(() => '');
     };
 
     const one = (xml: string, tag: string): string => {
@@ -1122,21 +664,10 @@ export async function createApiApp() {
       { year: null, yearSource: null, publisher: null, publisherSource: null };
     if (isbn.length !== 10 && isbn.length !== 13) return res.json({ ...facts, reason: 'no valid ISBN' });
 
-    const getJson = async (url: string, timeoutMs = 6000): Promise<any | null> => {
-      if (isHostDown(url)) return null;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const r = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'ZeraLibrary/1.0 (library@zera.edu.my)' } });
-        if (r.status === 429 || r.status >= 500) noteHostFailure(url); else noteHostSuccess(url);
-        return r.ok ? await r.json() : null;
-      } catch {
-        noteHostFailure(url);
-        return null;
-      } finally {
-        clearTimeout(timer);
-      }
-    };
+    const getJson = (url: string, timeoutMs = 6000): Promise<any | null> =>
+      fetchFromSource(url, timeoutMs, r => (r.ok ? r.json() : Promise.resolve(null)), {
+        headers: { 'User-Agent': SOURCE_UA },
+      }).catch(() => null);
     const take = (year: number | undefined, publisher: string | undefined, source: string) => {
       if (!facts.year && year) { facts.year = year; facts.yearSource = source; }
       const pub = (publisher || '').trim();
@@ -1228,22 +759,8 @@ export async function createApiApp() {
     ) => {
       console.log(`[WorldCatalog & Z39.50] Fetching bibliography for Title: "${t}", ISBN: "${i || 'N/A'}"`);
       
-      const fetchWithTimeout = async (url: string, timeoutMs = 1500): Promise<Response> => {
-        if (isHostDown(url)) throw new Error(`Source ${breakerHost(url)} is marked down; skipping`);
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const response = await fetch(url, { signal: controller.signal });
-          clearTimeout(timeoutId);
-          if (response.status === 429 || response.status >= 500) noteHostFailure(url);
-          else noteHostSuccess(url);
-          return response;
-        } catch (err) {
-          clearTimeout(timeoutId);
-          noteHostFailure(url);
-          throw err;
-        }
-      };
+      const fetchWithTimeout = (url: string, timeoutMs = 1500): Promise<Response> =>
+        fetchFromSource(url, timeoutMs, async res => res);
 
       // Open Library keeps real synopses on the *work* record, not the edition —
       // this is the most reliable free source when Google Books is quota-limited.
@@ -1526,7 +1043,6 @@ export async function createApiApp() {
       
       let category = retrieved.category || 'Scholarly Resource';
       let subjects = retrieved.subjects && retrieved.subjects.length > 0 ? retrieved.subjects : ['Research', 'Reference Material', 'Scholarly Corpus'];
-      let publisher = retrieved.publisher || 'Zera Academic Press';
       let pageCount = retrieved.pageCount || 320;
       let dimensions = '23cm';
       
@@ -1546,7 +1062,6 @@ export async function createApiApp() {
         ) {
           category = 'Computer Science';
           subjects = ['Software Engineering', 'Information Technology', 'Algorithm Theory', 'Hardware Architectures', 'Digital Systems'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Digital & Computing Press';
           pageCount = retrieved.pageCount || 412;
           dimensions = '24cm';
         } else if (
@@ -1562,7 +1077,6 @@ export async function createApiApp() {
         ) {
           category = 'History';
           subjects = ['Historiography', 'Civilization Analysis', 'Humanities Archive', 'Geopolitics', 'Legacy Records'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Historical Publications';
           pageCount = retrieved.pageCount || 380;
           dimensions = '23cm';
         } else if (
@@ -1579,7 +1093,6 @@ export async function createApiApp() {
         ) {
           category = 'Science';
           subjects = ['Empirical Science', 'Experimental Analysis', 'Natural Philosophy', 'Quantitative Inquiry', 'Theoretical Research'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Science Archives';
           pageCount = retrieved.pageCount || 350;
           dimensions = '24cm';
         } else if (
@@ -1593,7 +1106,6 @@ export async function createApiApp() {
         ) {
           category = 'Mathematics';
           subjects = ['Applied Mathematics', 'Quantitative Reasoning', 'Numerical Analysis', 'Mathematical Logic', 'Statistical Modeling'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Science Archives';
           pageCount = retrieved.pageCount || 295;
           dimensions = '24cm';
         } else if (
@@ -1610,7 +1122,6 @@ export async function createApiApp() {
         ) {
           category = 'Business & Economics';
           subjects = ['Corporate Finance', 'Strategic Resource Operations', 'Macroeconomic Models', 'Operational Logistics', 'Commerce Systems'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Mercantile Review';
           pageCount = retrieved.pageCount || 310;
           dimensions = '23cm';
         } else if (
@@ -1627,7 +1138,6 @@ export async function createApiApp() {
         ) {
           category = 'Literature';
           subjects = ['Literary Theory', 'Exemplary Prose', 'Narrative Aesthetics', 'Creative Criticism', 'Comparative Literature'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Classic Press';
           pageCount = retrieved.pageCount || 250;
           dimensions = '20cm';
         } else if (
@@ -1640,7 +1150,6 @@ export async function createApiApp() {
         ) {
           category = 'Academic Guide';
           subjects = ['Scholarly Research', 'Experimental Methodology', 'Academic Composition', 'Institutional Repositories', 'Citation Standards'];
-          publisher = retrieved.publisher && retrieved.publisher !== 'Zera Academic Press' ? retrieved.publisher : 'Zera Academic Press';
           pageCount = retrieved.pageCount || 210;
           dimensions = '21cm';
         }
@@ -1917,10 +1426,10 @@ If a real synopsis or description is available in "Official WorldCat Synopsis/De
     const offset = (pageNum - 1) * limitNum;
     
     // Support robust case-insensitive query searching on first_name, last_name, nric_name, preferred_name
-    let filteredStudents = AP_STUDENTS;
+    let filteredStudents = MOCK_STUDENTS;
     const searchStr = search ? String(search).toLowerCase().trim() : '';
     if (searchStr) {
-      filteredStudents = AP_STUDENTS.filter(s => 
+      filteredStudents = MOCK_STUDENTS.filter(s => 
         (s.first_name || '').toLowerCase().includes(searchStr) ||
         (s.last_name || '').toLowerCase().includes(searchStr) ||
         (s.nric_name || '').toLowerCase().includes(searchStr) ||
@@ -2011,7 +1520,7 @@ If a real synopsis or description is available in "Official WorldCat Synopsis/De
       }
     }
     
-    const s = AP_STUDENTS.find(item => item.id === studentId);
+    const s = MOCK_STUDENTS.find(item => item.id === studentId);
     if (s) {
       res.status(200).json({
         id: s.id,
@@ -2096,10 +1605,10 @@ If a real synopsis or description is available in "Official WorldCat Synopsis/De
     const limitNum = 15;
     const offset = (pageNum - 1) * limitNum;
     
-    let filteredStaff = AP_STAFF;
+    let filteredStaff = MOCK_STAFF;
     const searchStr = search ? String(search).toLowerCase().trim() : '';
     if (searchStr) {
-      filteredStaff = AP_STAFF.filter(s => 
+      filteredStaff = MOCK_STAFF.filter(s => 
         (s.first_name || '').toLowerCase().includes(searchStr) ||
         (s.last_name || '').toLowerCase().includes(searchStr) ||
         (s.nric_name || '').toLowerCase().includes(searchStr) ||
@@ -2194,7 +1703,7 @@ If a real synopsis or description is available in "Official WorldCat Synopsis/De
       }
     }
     
-    const s = AP_STAFF.find(item => item.id === staffId);
+    const s = MOCK_STAFF.find(item => item.id === staffId);
     if (s) {
       res.status(200).json({
         id: s.id,

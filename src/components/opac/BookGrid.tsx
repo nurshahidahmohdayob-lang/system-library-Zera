@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { collection, onSnapshot, query, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '@/src/lib/firebase';
 import { Book } from '@/src/types';
-import { Search, Book as BookIcon, BookOpen, X, Calendar, Barcode, Hash, Copy, Clock, Bookmark, BookmarkCheck, Globe, LayoutGrid, List, Sparkles, Loader2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Book as BookIcon, BookOpen, X, Calendar, Barcode, Copy, Bookmark, BookmarkCheck, Globe, LayoutGrid, List, Loader2, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn, clean } from '@/src/lib/utils';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '@/src/hooks/useAuth';
@@ -291,11 +291,6 @@ export const BookGrid = () => {
       ) : (
         <div className="space-y-4 max-w-4xl mx-auto animate-in fade-in duration-350">
           {paginatedBooks.map((book, i) => {
-            const hasRealDesc = book.description &&
-              book.description !== 'Institutional asset for Zera Education.' && 
-              book.description !== 'No explicit abstract provided for this asset.' && 
-              !book.description.startsWith('Institutional archive record for');
-            
             return (
               <motion.div
                 key={book.id}

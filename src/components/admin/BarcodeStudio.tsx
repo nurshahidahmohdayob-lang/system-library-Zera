@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Barcode as BarcodeIcon, 
-  Printer, 
-  Plus, 
-  Search, 
-  CheckCircle2, 
-  AlertCircle, 
+import {
+  Barcode as BarcodeIcon,
+  Printer,
+  Plus,
+  Search,
+  CheckCircle2,
+  AlertCircle,
   Loader2,
   Book,
   User,
   GraduationCap,
-  Save,
   RefreshCw,
   Copy,
   RotateCcw,

@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Barcode, 
-  Search, 
-  CheckCircle2, 
-  AlertCircle, 
-  XCircle, 
-  Loader2, 
-  Trash2, 
-  Save, 
+import {
+  Barcode,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Trash2,
+  Save,
   History,
   Info,
   PackageCheck

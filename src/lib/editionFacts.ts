@@ -44,3 +44,18 @@ export const samePublisher = (a?: string | null, b?: string | null): boolean => 
   const x = squash(String(a ?? '')), y = squash(String(b ?? ''));
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
 };
+
+/**
+ * Pull a publication year out of whatever date string a catalogue returns.
+ *
+ * Open Library writes dates in several shapes — "2018-09-06", "September 6,
+ * 2018", "Sep 2018", "2018" — so a positional slice cannot work: slice(-4) on
+ * "2018-09-06" yields "9-06", which parsed as the year 9. Take the first
+ * plausible four-digit year instead, anywhere in the string. Digit
+ * boundaries, not word boundaries, so "c2004" (copyright 2004, common in
+ * library records) still yields 2004.
+ */
+export const yearFromDateString = (raw: unknown): number | undefined => {
+  const m = String(raw ?? '').match(/(?<!\d)(1[5-9]\d{2}|20\d{2})(?!\d)/);
+  return m ? parseInt(m[1], 10) : undefined;
+};

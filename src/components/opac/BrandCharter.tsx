@@ -1,13 +1,12 @@
 import React from 'react';
-import { 
-  Compass, 
-  MapPin, 
-  Phone, 
-  Globe, 
+import {
+  Compass,
+  MapPin,
+  Phone,
+  Globe,
   ExternalLink,
   Award,
-  Layers,
-  Heart
+  Layers
 } from 'lucide-react';
 
 export const BrandCharter = () => {

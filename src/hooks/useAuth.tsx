@@ -24,6 +24,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Always admin. Keep in sync with isBootstrappedAdmin in firestore.rules.
+const BOOTSTRAPPED_ADMINS = ['nurshahidahmohdayob@gmail.com', 'shahidah.a@zera.edu.my'];
+
+// Auth failures caused by connectivity, which trigger the local offline fallback.
+const isNetworkError = (error: any): boolean => {
+  const msg = error?.message?.toLowerCase() || '';
+  return error?.code === 'auth/network-request-failed' ||
+    msg.includes('network-request-failed') ||
+    msg.includes('failed-to-fetch') ||
+    msg.includes('networkerror') ||
+    msg.includes('firebase error');
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -110,7 +123,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (userDoc.exists()) {
             const data = userDoc.data() as UserProfile;
-            const bootstrappedAdmins = ['nurshahidahmohdayob@gmail.com', 'shahidah.a@zera.edu.my'];
             
             let updated = false;
             const updatedData = { ...data };
@@ -122,7 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
 
             // Auto-promote if in bootstrapped list but not yet admin
-            if (firebaseUser.email && bootstrappedAdmins.includes(firebaseUser.email) && data.role !== 'admin') {
+            if (firebaseUser.email && BOOTSTRAPPED_ADMINS.includes(firebaseUser.email) && data.role !== 'admin') {
               updatedData.role = 'admin';
               updated = true;
             }
@@ -139,7 +151,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             finalProfile = updatedData;
           } else {
             // Create default profile for first-time login.
-            const bootstrappedAdmins = ['nurshahidahmohdayob@gmail.com', 'shahidah.a@zera.edu.my'];
             const email = (firebaseUser.email || '').toLowerCase();
 
             // A member who just self-registered is flagged in localStorage → role
@@ -151,7 +162,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const isSelfRegisteredMember = !!email && pendingMemberEmail === email;
 
             let role: UserProfile['role'];
-            if (bootstrappedAdmins.includes(email)) role = 'admin';
+            if (BOOTSTRAPPED_ADMINS.includes(email)) role = 'admin';
             else if (claimRole) role = claimRole;
             else if (isSelfRegisteredMember) role = 'teacher';
             else role = 'admin';
@@ -229,18 +240,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: any) {
       console.warn("Authentication request failed in the cloud:", error.code, error.message);
 
-      const isNetworkError = 
-        error.code === 'auth/network-request-failed' ||
-        error.message?.toLowerCase().includes('network-request-failed') ||
-        error.message?.toLowerCase().includes('failed-to-fetch') ||
-        error.message?.toLowerCase().includes('networkerror') ||
-        error.message?.toLowerCase().includes('firebase error');
-
-      if (isNetworkError) {
+      if (isNetworkError(error)) {
         console.info("Entering Local High-Availability Node Mode silently.");
 
-        const bootstrappedAdmins = ['nurshahidahmohdayob@gmail.com', 'shahidah.a@zera.edu.my'];
-        const matchedAdmin = bootstrappedAdmins.includes(normEmail);
+        const matchedAdmin = BOOTSTRAPPED_ADMINS.includes(normEmail);
 
         let targetProfile: UserProfile | null = null;
 
@@ -335,14 +338,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.warn("Registration request failed in cloud:", error.code, error.message);
 
-      const isNetworkError =
-        error.code === 'auth/network-request-failed' ||
-        error.message?.toLowerCase().includes('network-request-failed') ||
-        error.message?.toLowerCase().includes('failed-to-fetch') ||
-        error.message?.toLowerCase().includes('networkerror') ||
-        error.message?.toLowerCase().includes('firebase error');
-
-      if (isNetworkError) {
+      if (isNetworkError(error)) {
         console.info("Registering member in Local High-Availability Node registry (offline simulation).");
         localStorage.removeItem('zera_pending_member_registration');
         localStorage.removeItem('zera_pending_member_name');
@@ -433,39 +429,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-// Firestore Error Handler Template
-export enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
-
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-  }
-}
-
-export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-    },
-    operationType,
-    path
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}

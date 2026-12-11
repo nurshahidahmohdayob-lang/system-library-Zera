@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Globe, 
-  ExternalLink, 
-  Search, 
-  BookOpen, 
-  Languages,
+import {
+  Globe,
+  ExternalLink,
+  Search,
+  BookOpen,
   Flame,
   Star,
   Database,
